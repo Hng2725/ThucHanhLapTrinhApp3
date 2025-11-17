@@ -1,98 +1,265 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+interface Task {
+  id: string;
+  text: string;
+  completed: boolean;
+}
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [inputText, setInputText] = useState('');
+  const [count, setCount] = useState(0);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  return (
+    <View style={styles.container}>
+      <TextInput
+        style={styles.input}
+        value={inputText}
+        onChangeText={setInputText}
+        placeholder="Nhập nội dung..."
+      />
+      <Text style={styles.message}>
+        {inputText ? inputText : 'Chưa nhập nội dung'}
+      </Text>
+      
+      <View style={styles.counterContainer}>
+        <Text style={styles.counterText}>Số đếm: {count}</Text>
+        <TouchableOpacity 
+          style={styles.button}
+          onPress={() => setCount(count + 1)}
+        >
+          <Text style={styles.buttonText}>Tăng số</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.todoContainer}>
+        <Text style={styles.sectionTitle}>Danh sách công việc</Text>
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={[styles.input, { flex: 1 }]}
+            value={inputText}
+            onChangeText={setInputText}
+            placeholder="Nhập công việc mới"
+            onSubmitEditing={() => {
+              if (inputText.trim()) {
+                if (editingTaskId) {
+                  // Update việc
+                  setTasks(tasks.map(task => 
+                    task.id === editingTaskId 
+                      ? { ...task, text: inputText } 
+                      : task
+                  ));
+                  setEditingTaskId(null);
+                } else {
+                  // thêm  việc
+                  setTasks([...tasks, { 
+                    id: Date.now().toString(), 
+                    text: inputText, 
+                    completed: false 
+                  }]);
+                }
+                setInputText('');
+              }
+            }}
+          />
+          <TouchableOpacity 
+            style={[styles.button, { marginLeft: 10 }]}
+            onPress={() => {
+              if (inputText.trim()) {
+                if (editingTaskId) {
+                  // Update
+                  setTasks(tasks.map(task => 
+                    task.id === editingTaskId 
+                      ? { ...task, text: inputText } 
+                      : task
+                  ));
+                  setEditingTaskId(null);
+                } else {
+                  // thêm mới task
+                  setTasks([...tasks, { 
+                    id: Date.now().toString(), 
+                    text: inputText, 
+                    completed: false 
+                  }]);
+                }
+                setInputText('');
+              }
+            }}
+          >
+            <Text style={styles.buttonText}>
+              {editingTaskId ? 'Cập nhật' : 'Thêm'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+        
+        <View style={styles.taskList}>
+          {tasks.map((task) => (
+            <View key={task.id} style={styles.taskItem}>
+              <TouchableOpacity 
+                style={[styles.checkbox, task.completed && styles.checked]}
+                onPress={() => {
+                  setTasks(tasks.map(t => 
+                    t.id === task.id 
+                      ? { ...t, completed: !t.completed } 
+                      : t
+                  ));
+                }}
+              >
+                {task.completed && <Text style={styles.checkmark}>✓</Text>}
+              </TouchableOpacity>
+              <Text 
+                style={[
+                  styles.taskText, 
+                  task.completed && styles.completedTask
+                ]}
+                onPress={() => {
+                  setInputText(task.text);
+                  setEditingTaskId(task.id);
+                }}
+              >
+                {task.text}
+              </Text>
+              <TouchableOpacity 
+                style={styles.deleteButton}
+                onPress={() => {
+                  setTasks(tasks.filter(t => t.id !== task.id));
+                  if (editingTaskId === task.id) {
+                    setEditingTaskId(null);
+                    setInputText('');
+                  }
+                }}
+              >
+                <Text style={styles.deleteButtonText}>×</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+          {tasks.length === 0 && (
+            <Text style={styles.emptyMessage}>Chưa có công việc nào</Text>
+          )}
+        </View>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    paddingTop: 20,
+    backgroundColor: '#f5f5f5',
+    paddingHorizontal: 20,
+  },
+  todoContainer: {
+    backgroundColor: 'white',
+    borderRadius: 10,
+    padding: 20,
+    margin: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  input: {
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    fontSize: 16,
+    backgroundColor: '#fff',
+  },
+  message: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 30,
+  },
+  counterContainer: {
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  counterText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+  },
+  button: {
+    backgroundColor: '#467ec7ff',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 80,
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    color: '#333',
+  },
+  taskList: {
+    marginTop: 10,
+  },
+  taskItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: '#467ec7ff',
+    marginRight: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  checked: {
+    backgroundColor: '#467ec7ff',
+  },
+  checkmark: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  taskText: {
+    flex: 1,
+    fontSize: 16,
+    color: '#333',
+  },
+  completedTask: {
+    textDecorationLine: 'line-through',
+    color: '#999',
+  },
+  deleteButton: {
+    padding: 8,
+  },
+  deleteButtonText: {
+    fontSize: 20,
+    color: '#ff4444',
+    fontWeight: 'bold',
+  },
+  emptyMessage: {
+    textAlign: 'center',
+    color: '#999',
+    marginTop: 20,
+    fontStyle: 'italic',
   },
 });
